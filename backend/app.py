@@ -119,8 +119,6 @@ def update_user(user_id):
 #   Return 200 for a successful delete and 404 if the user does not
 #   exist. Delete with del users[user_id] after confirming the key
 #   exists.
-#   Exercise2
-# - POST /predict_house_price
 
 @app.route("/users/<user_id>", methods=["DELETE"])
 def delete_user(user_id):
@@ -130,7 +128,49 @@ def delete_user(user_id):
     del users[user_id]
     return jsonify({"message": f"Deleted user {user_id}."}), 200
 
+#   Exercise2
+# - POST /predict_house_price
+@app.route('/predict_house_price', methods=['POST'])
+def predict_house_price():
+    model = joblib.load(MODEL_PATH)
+
+    data = request.json
+
+    cats = False
+    dogs = False
+    if bool(data['pets']) == True:
+        cats = True
+        dogs = True
+
+    sample_data = [
+        data['city'],
+        data['province'],
+        float(data['latitude']),
+        float(data['longitude']),
+        data['lease_term'],
+        data['type'],
+        float(data['beds']),
+        float(data['baths']),
+        float(data['sq_feet']),
+        data['furnishing'],
+        data['smoking'],
+        cats,
+        dogs,
+    ]
+
+    sample_df = pd.DataFrame([sample_data], columns=[
+    'city', 'province', 'latitude', 'longitude', 'lease_term',
+    'type', 'beds', 'baths', 'sq_feet', 'furnishing',
+    'smoking', 'cats', 'dogs'
+    ])
+
+    try:
+        predicted_price = float(model.predict(sample_df))
+    except Exception as error:
+        return jsonify({"message": f"Invalid input: {error}"}), 400
+
+    return jsonify({"predicted_price": predicted_price}), 200
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)
-
